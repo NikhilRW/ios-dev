@@ -78,8 +78,8 @@ struct ContentView: View {
             .padding(.horizontal)
 
         HStack{
-       Button("Practice"){
-            practiceSession += 1;
+            Button("Practice"){
+             practiceSession += 1;
         }
         Button("Reset"){
                 practiceSession = 0
