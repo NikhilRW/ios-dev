@@ -7,62 +7,28 @@ struct ContentView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 12) {
-                ZStack {
-                    Circle()
-                        .fill(.purple)
-                        .frame(width: 60, height: 60)
-
-                    Text(name)
-                        .font(.title)
-                        .foregroundStyle(.white)
-                }
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Nikhil")
-                        .font(.headline)
-
-                    Text("Aspiring iOS Developer")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer()
-
-                Button {
-                    isFavourite.toggle()
-                } label: {
-                    Image(systemName: isFavourite ? "star.fill" : "star")
-                        .foregroundStyle(isFavourite ? .yellow : .gray)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(
-                    isFavourite ? "Remove from Favourite" : "Make it Favourite"
-                )
-            }
+            Header(isFavourite: $isFavourite, name: "Nikhil")
 
             Text("I am learning SwiftUI to build great mobile apps.")
                 .foregroundStyle(.secondary)
 
-            Text(isFavourite ? "You have marked this as favourite." : "You have not marked this as favourite.").foregroundStyle(.secondary)
+            Text(
+                isFavourite
+                    ? "You have marked this as favourite."
+                    : "You have not marked this as favourite."
+            )
+            .foregroundStyle(.secondary)
+
             HStack {
-                Text("Swift")
-                    .foregroundStyle(.white)
-                    .padding(10)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10)
-                            .fill(Color.blue.opacity(0.45))
-                    )
+                Badge(name: "Swift")
 
                 Spacer()
 
-                Text("Beginner")
-                    .foregroundStyle(.white)
-                    .padding(10)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10)
-                            .fill(Color.blue.opacity(0.45))
-                    )
+                Badge(name: "Begineer")
+
+                Spacer()
+
+                Badge(name: "Daily")
             }
         }
         .padding(20)
@@ -76,16 +42,85 @@ struct ContentView: View {
         Text("Practice sessions \(practiceSession)")
             .font(.title2)
             .padding(.horizontal)
+            .background()
 
-        HStack{
-            Button("Practice"){
-             practiceSession += 1;
-        }
-        Button("Reset"){
+        HStack {
+            Button("Practice") {
+                practiceSession += 1
+            }
+
+            Button("Reset") {
                 practiceSession = 0
+            }
         }
+    }
+}
 
+struct Badge: View {
+    let name: String
+
+    var body: some View {
+        Text(name)
+            .foregroundStyle(.white)
+            .padding(10)
+            .background(
+                RoundedRectangle(cornerRadius: 10)
+                    .fill(Color.blue.opacity(0.45))
+            )
+    }
+}
+
+struct Header: View {
+    @Binding var isFavourite: Bool
+    let name: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill(.purple)
+                    .frame(width: 60, height: 60)
+
+                Text(name)
+                    .font(.title)
+                    .foregroundStyle(.white)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Nikhil")
+                    .font(.headline)
+
+                Text("Aspiring iOS Developer")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+            }
+
+            Spacer()
+
+            FavouriteButton(isFavourite: $isFavourite)
         }
+    }
+}
+
+struct FavouriteButton: View {
+    @Binding var isFavourite: Bool
+
+    var body: some View {
+        Button {
+            isFavourite.toggle()
+        } label: {
+            Label(
+                isFavourite ? "Favourited" : "Favourite",
+                systemImage: isFavourite ? "star.fill" : "star"
+            )
+            .foregroundStyle(isFavourite ? .yellow : .gray)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(
+            isFavourite ? "Remove from Favourite" : "Make it Favourite"
+        )
+
+        Text(isFavourite ? "Marked Favourite" : "Not marked favourite")
     }
 }
 
