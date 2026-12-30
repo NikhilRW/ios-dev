@@ -1,0 +1,4 @@
+{"url":"http://127.0.0.1:3200","streamUrl":"http://127.0.0.1:3200/helper/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/stream.mjpeg","wsUrl":"ws://127.0.0.1:3200/helper/E532DC3C-15C7-4959-93EC-4FB8FC0D4585/ws","port":3200,"device":"E532DC3C-15C7-4959-93EC-4FB8FC0D4585"}
+[capture] Framebuffer: 1206x2622 (direct IOSurface, zero-copy)
+[capture] Surface size changed: 1206x2622
+[capture] Frame callbacks registered + 60Hz IOSurface poll + 5fps idle floor

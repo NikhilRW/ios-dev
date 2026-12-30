@@ -1,0 +1,145 @@
+Usage: serve-sim [options] [command] [devices...]
+
+Stream iOS Simulator to the browser
+
+Arguments:
+  devices                              Simulator(s) to target (udid or name;
+                                       default: booted)
+
+Options:
+  -v, --version                        Output the serve-sim version
+  -p, --port <port>                    Starting port (preview default: 3200;
+                                       helper default: 3100)
+  --host <addr>                        Interface to bind the preview server to.
+                                       Use 0.0.0.0 to expose on the LAN — only
+                                       on trusted networks: the preview exposes
+                                       a token-gated shell-exec route. (default:
+                                       "127.0.0.1")
+  --require-token                      Require the session token to open the
+                                       preview or call /api, and print it in the
+                                       startup link. Use it whenever the server
+                                       is reachable from the network: the same
+                                       token gates the route that runs shell
+                                       commands.
+  --detach                             Spawn helper and exit (daemon mode)
+  -q, --quiet                          Suppress human-readable output, JSON only
+  --no-preview                         Skip the web preview server; stream in
+                                       foreground only
+  --network-capture-field <field>      What network capture may keep, beyond
+                                       method/URL/status/timing/size: header,
+                                       query, request-body, response-body.
+                                       Repeatable or comma-separated. Default:
+                                       none of them, because each can carry
+                                       credentials; header values are redacted
+                                       by name. (default: [])
+  --network-capture                    Default network capture on for the
+                                       devices this process serves, including
+                                       ones already booted; the UI reboot toggle
+                                       overrides it per device. Covers
+                                       third-party apps launched after capture
+                                       starts, including their startup requests;
+                                       capture starts once the device has
+                                       booted, so apps that launch during boot
+                                       are missed until relaunched. Apple system
+                                       apps (e.g. Safari) are left unproxied.
+                                       HTTPS is decrypted for the whole boot
+                                       session and certificate-pinned apps will
+                                       refuse to connect. Requires mitmproxy.
+                                       Relaunch apps after enabling so they pick
+                                       up the proxy.
+  --network-capture-proxy <url>        Forward captured traffic through one HTTP
+                                       proxy (http://[user:password@]host:port),
+                                       or none for direct. Defaults to direct.
+  --transport <http|webrtc>            Stream transport (default: "http")
+  --install-app-path <path>            Install this .app after boot, before any
+                                       requested app launch.
+  --launch-app-identifier <id>         Bundle identifier of the app to launch
+                                       once the simulator boots
+  --launch-arg <arg>                   Argument passed to the app when it
+                                       launches. Repeat for multiple arguments.
+  --enable <capability>                Turn on a capability that is off by
+                                       default. Repeat for multiple.
+  --disable <capability>               Turn off a capability that is on by
+                                       default. Repeat for multiple.
+  --open-url <url>                     URL to open in the app after it launches
+  --codec <codec>                      Stream codec for the preview UI: 'auto',
+                                       'h264', or 'mjpeg'. Use --transport
+                                       webrtc for WebRTC.
+  --webrtc-codec <vp8|vp9|h264>        WebRTC video codec (default: "h264")
+  --stun-url <url[,url...]>            STUN URL(s) for WebRTC ICE
+  --turn-url <url[,url...]>            TURN URL(s) for WebRTC ICE
+  --turn-username <username>           TURN username
+  --turn-credential <credential>       TURN credential
+  --mjpeg-fps <fps>                    MJPEG frame rate (1-120)
+  --mjpeg-quality <quality>            MJPEG quality (0.05-1)
+  --max-dimension <pixels>             Maximum captured width or height; 0 keeps
+                                       native resolution (0-4096)
+  --video-bitrate <bits-per-second>    H.264/WebRTC target bitrate
+                                       (100000-50000000)
+  --video-fps <fps>                    H.264/WebRTC frame rate (1-140)
+  --debug-stream <path>                Record sender-side stream statistics once
+                                       a second to an NDJSON file. Needs the
+                                       preview server and --transport webrtc.
+  --frame-ancestor <origin>            Allow this origin to embed the preview in
+                                       a frame (repeatable). Accepts a subdomain
+                                       wildcard, e.g. https://*.expo.dev. Only
+                                       applies with --require-token; an ungated
+                                       preview sends no frame policy. (default:
+                                       [])
+  --share-url <url>                    URL the Share button copies, instead of
+                                       this preview's address.
+  --disable-share                      Hide the Share button in the preview UI.
+  --cors-origin <origin>               Allow this origin to read the preview
+                                       cross-origin and open its control socket
+                                       (repeatable). Accepts a subdomain
+                                       wildcard, e.g. https://*.expo.dev.
+                                       Loopback origins can always read, but
+                                       open the control socket only when named.
+                                       (default: [])
+  --allow-any-host-when-insecure       Without --require-token, answer for any
+                                       host name, not only localhost and IP
+                                       addresses (a .local name, a tunnel).
+                                       Insecure: a DNS rebinding page could then
+                                       read the session token.
+  -l, --list [device]                  List running streams
+  -k, --kill [device]                  Kill running stream(s)
+  -h, --help                           Show this help
+
+Commands:
+  record-video [options]               Record native-size hardware H.264
+                                       simulator video until SIGINT
+  gesture [options] <json>             Send a touch event or a complete
+                                       begin/move/end event array
+  tap [options] <x> <y>                Tap at normalized 0..1 coords
+  button [options] [name]              Send a hardware button press
+  type [options] [text...]             Type text (US keyboard only)
+  rotate [options] <orientation>       Set device orientation
+                                       (portrait|portrait_upside_down|landscape_left|landscape_right)
+  hinge [options] [position]           Set or read a foldable simulator's hinge
+                                       angle (0° folded, 90° half folded, 180°
+                                       unfolded)
+  ca-debug [options] <option> <state>  Toggle a CoreAnimation debug render flag
+                                       (blended|copies|misaligned|offscreen|slow-animations)
+  memory-warning [options]             Simulate a memory warning on the device
+  software-keyboard [options]          Show or hide the on-screen keyboard
+  event-log [options]                  Show recent simulator events
+  camera [args...]                     Inject a synthetic camera feed and launch
+                                       an app (see `camera --help`)
+  permissions [args...]                Manage app permissions (see `permissions`
+                                       with no args for usage)
+  ui [args...]                         Get or set simulator-wide UI options (see
+                                       `ui --help`)
+  capture                              Network capture helpers
+
+Examples:
+  serve-sim                              Open simulator preview at localhost:3200
+  serve-sim -p 8080                      Preview on a custom port
+  serve-sim --transport webrtc           Stream over WebRTC
+  serve-sim --codec mjpeg                Force MJPEG (e.g. on VMs without H.264 encode)
+  serve-sim --no-preview                 Auto-detect booted sim, stream in foreground
+  serve-sim --no-preview "iPhone 16 Pro" Stream a specific device (no preview)
+  serve-sim --detach                     Start streaming in background (daemon)
+  serve-sim --list                       Show all running streams
+  serve-sim --kill                       Stop all streams
+  serve-sim --launch-app-identifier host.exp.Exponent
+                                         Launch an installed app, then start the stream

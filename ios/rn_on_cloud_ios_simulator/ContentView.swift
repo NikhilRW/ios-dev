@@ -1,129 +1,58 @@
 import SwiftUI
-
+struct PracticeTopic: Identifiable {
+    let id = UUID()
+    let title: String
+    let minutes: Int
+}
 struct ContentView: View {
-    var name = "NW"
-    @State var isFavourite = false
-    @State var practiceSession = 0
-
+    @State private var newTopic = "";
+    @State private var minutes:String = "";
+    @State private var topics = [
+        PracticeTopic(title:"Navigation Practice",minutes:20),
+        PracticeTopic(title: "Text and modifiers", minutes: 10),
+        PracticeTopic(title: "Stacks and spacing", minutes: 15),
+        PracticeTopic(title: "State and buttons", minutes: 20)
+    ]
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Header(isFavourite: $isFavourite, name: "Nikhil")
-
-            Text("I am learning SwiftUI to build great mobile apps.")
-                .foregroundStyle(.secondary)
-
-            Text(
-                isFavourite
-                    ? "You have marked this as favourite."
-                    : "You have not marked this as favourite."
-            )
-            .foregroundStyle(.secondary)
-
-            HStack {
-                Badge(name: "Swift")
-
-                Spacer()
-
-                Badge(name: "Begineer")
-
-                Spacer()
-
-                Badge(name: "Daily")
+            if #available(iOS 16.0, *) {
+                NavigationStack {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Nikhil's practice")
+                .font(.title.bold())
+                .padding(.horizontal)
+            HStack{
+            TextField("Enter your new practice topic",text:$newTopic)
+            TextField("Enter your minutes to complete the practice topic",text:$minutes)
             }
-        }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Color.blue.opacity(0.2))
-        )
-        .padding()
-
-        Text("Practice sessions \(practiceSession)")
-            .font(.title2)
+            Button("Add reusable views") {
+                topics.append(PracticeTopic(title:newTopic,minutes:Int(minutes) ?? 0))
+            }
             .padding(.horizontal)
-            .background()
-
-        HStack {
-            Button("Practice") {
-                practiceSession += 1
+            List {
+                ForEach(topics) { topic in
+                NavigationLink {
+                    TopicDetailScreen(topic:topic)
+                } label : {
+                    HStack {
+                        Text(topic.title)
+                        Spacer()
+                        Text("\(topic.minutes) min")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+              }
             }
-
-            Button("Reset") {
-                practiceSession = 0
-            }
+            Text("No of topics : \(topics.count)")
         }
+        .padding(.top)
+        }}
     }
 }
 
-struct Badge: View {
-    let name: String
-
-    var body: some View {
-        Text(name)
-            .foregroundStyle(.white)
-            .padding(10)
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(Color.blue.opacity(0.45))
-            )
-    }
-}
-
-struct Header: View {
-    @Binding var isFavourite: Bool
-    let name: String
-
-    var body: some View {
-        HStack(spacing: 12) {
-            ZStack {
-                Circle()
-                    .fill(.purple)
-                    .frame(width: 60, height: 60)
-
-                Text(name)
-                    .font(.title)
-                    .foregroundStyle(.white)
-            }
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Nikhil")
-                    .font(.headline)
-
-                Text("Aspiring iOS Developer")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-
-            Spacer()
-
-            FavouriteButton(isFavourite: $isFavourite)
-        }
-    }
-}
-
-struct FavouriteButton: View {
-    @Binding var isFavourite: Bool
-
-    var body: some View {
-        Button {
-            isFavourite.toggle()
-        } label: {
-            Label(
-                isFavourite ? "Favourited" : "Favourite",
-                systemImage: isFavourite ? "star.fill" : "star"
-            )
-            .foregroundStyle(isFavourite ? .yellow : .gray)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(
-            isFavourite ? "Remove from Favourite" : "Make it Favourite"
-        )
-
-        Text(isFavourite ? "Marked Favourite" : "Not marked favourite")
-    }
-}
-
-#Preview {
-    ContentView()
+struct TopicDetailScreen:View{
+   let topic:PracticeTopic
+   var body:some View {
+    Text(topic.title).padding()
+    Text(String(topic.minutes)).padding()
+   }
 }
