@@ -1,4 +1,4 @@
-// native-sim-template-version: 19
+// native-sim-template-version: 20
 /**
  * native-sim auth gate.
  *
@@ -15,7 +15,7 @@
  */
 const http = require('node:http');
 const net = require('node:net');
-const { createReadStream, statSync } = require('node:fs');
+const { open } = require('node:fs/promises');
 
 const TOKEN = process.env.NATIVE_SIM_GATE_TOKEN || '';
 const TARGET_PORT = Number(process.env.NATIVE_SIM_TARGET_PORT || 3200);
@@ -26,6 +26,55 @@ const AGENT_PREFIX = '/agent-device';
 const TARGET_HOST = '127.0.0.1';
 const PORT = Number(process.env.NATIVE_SIM_GATE_PORT || 3199);
 const COOKIE = 'native_sim_k';
+// Only these fixed, workflow-owned paths are exposed after authentication.
+const files = new Map([
+  ['/__native-sim/unsigned.ipa', {
+    path: process.env.NATIVE_SIM_IPA_FILE, name: 'unsigned.ipa',
+    missing: 'No IPA exported yet. Run native-sim-export-ipa in your SSH session.',
+  }],
+  ['/__native-sim/simulator.app.tar.gz', {
+    path: process.env.NATIVE_SIM_PRIVATE_APP_FILE, name: 'simulator.app.tar.gz',
+  }],
+  ['/__native-sim/build.log', { path: process.env.NATIVE_SIM_PRIVATE_LOG }],
+]);
+
+async function serveFile(req, res, { path, name, missing = 'File is not available.' }) {
+  if (!['GET', 'HEAD'].includes(req.method)) {
+    res.writeHead(405, { allow: 'GET, HEAD', 'cache-control': 'no-store' });
+    res.end();
+    return;
+  }
+  let file;
+  try {
+    if (!path) throw Object.assign(new Error(), { code: 'ENOENT' });
+    file = await open(path, 'r');
+    const stat = await file.stat();
+    if (!stat.isFile()) throw Object.assign(new Error(), { code: 'ENOENT' });
+    if (res.destroyed) { await file.close(); return; }
+    res.writeHead(200, {
+      'content-type': name ? 'application/octet-stream' : 'text/plain; charset=utf-8',
+      ...(name && { 'content-disposition': `attachment; filename="${name}"` }),
+      'content-length': stat.size,
+      'cache-control': 'no-store',
+      'x-content-type-options': 'nosniff',
+    });
+    if (req.method === 'HEAD') { await file.close(); res.end(); return; }
+    const stream = stat.size ? file.createReadStream({ end: stat.size - 1 }) : null;
+    if (!stream) { await file.close(); res.end(); return; }
+    file = null; // The stream now owns the file handle, including closing it.
+    stream.on('error', () => res.destroy());
+    res.once('close', () => stream.destroy());
+    stream.pipe(res);
+  } catch (error) {
+    if (file) await file.close().catch(() => {});
+    if (res.destroyed) return;
+    if (res.headersSent) { res.destroy(); return; }
+    res.writeHead(error.code === 'ENOENT' ? 404 : 500, {
+      'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store',
+    });
+    res.end(error.code === 'ENOENT' ? missing : 'Unable to read the file.');
+  }
+}
 
 if (!TOKEN) {
   console.error('NATIVE_SIM_GATE_TOKEN is required — refusing to proxy an unauthenticated simulator');
@@ -116,24 +165,9 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  if (pathnameOf(req) === '/__native-sim/unsigned.ipa') {
-    if (!['GET', 'HEAD'].includes(req.method)) {
-      res.writeHead(405, { allow: 'GET, HEAD' }); res.end(); return;
-    }
-    let stat;
-    try { stat = statSync(process.env.NATIVE_SIM_IPA_FILE || ''); } catch {}
-    if (!stat?.isFile()) {
-      res.writeHead(404, { 'cache-control': 'no-store' }); res.end('IPA not ready. Run native-sim-export-ipa in SSH.'); return;
-    }
-    res.writeHead(200, {
-      'content-type': 'application/octet-stream', 'content-length': stat.size,
-      'content-disposition': 'attachment; filename="unsigned.ipa"', 'cache-control': 'no-store',
-    });
-    if (req.method === 'HEAD') { res.end(); return; }
-    const stream = createReadStream(process.env.NATIVE_SIM_IPA_FILE);
-    stream.on('error', () => res.destroy());
-    res.on('close', () => stream.destroy());
-    stream.pipe(res);
+  const file = files.get(pathnameOf(req));
+  if (file) {
+    void serveFile(req, res, file);
     return;
   }
 
@@ -202,5 +236,5 @@ server.on('upgrade', (req, socket, head) => {
 });
 
 server.listen(PORT, '127.0.0.1', () => {
-  console.log(`native-sim gate on :${PORT} -> :${TARGET_PORT}${AGENT_PORT ? ` (agent-device -> :${AGENT_PORT})` : ''}`);
+  console.log(`native-sim gate on :${server.address().port} -> :${TARGET_PORT}${AGENT_PORT ? ` (agent-device -> :${AGENT_PORT})` : ''}`);
 });
